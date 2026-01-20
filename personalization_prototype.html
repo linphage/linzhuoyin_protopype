@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个性化功能原型 - 星辰超级智能体</title>
+    <style>
+        /* =========================================
+           1. Design Tokens (Live Product Verified)
+           ========================================= */
+        :root {
+            /* 核心品牌色 - 取自线上实测 #3168F5 */
+            --primary-blue: #3168F5;
+            --primary-blue-hover: #295ed9;
+            --primary-light-bg: #F1F7FF;
+
+            /* 中性色 */
+            --bg-body: #F7F8FA;
+            --bg-white: #FFFFFF;
+            --bg-sider: #FFFFFF;
+
+            --text-primary: #181818;
+            --text-secondary: #5C6273;
+            --text-tertiary: #878EA0;
+
+            --border-color: #E5E7EB;
+            --divider-color: #F0F0F0;
+
+            /* 布局尺寸 */
+            --sidebar-width: 182px;
+            --header-height: 56px;
+            --annotation-panel-width: 320px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            font-size: 14px;
+            overflow: hidden;
+        }
+
+        /* =========================================
+           2. App Layout Structure
+           ========================================= */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- Left Sidebar --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-sider);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            height: 36px;
+            background-color: var(--primary-light-bg);
+            color: var(--primary-blue);
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            background-color: #e1edff;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 8px;
+        }
+
+        .history-group-title {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            padding: 12px 8px 4px;
+        }
+
+        .history-item {
+            padding: 10px 8px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background 0.2s;
+            font-size: 13px;
+        }
+
+        .history-item:hover {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+        }
+
+        .history-item.active {
+            background-color: #E8F0FF;
+            color: var(--primary-blue);
+            font-weight: 500;
+        }
+
+        /* --- Main Content Area --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-body);
+            position: relative;
+            min-width: 0;
+        }
+
+        /* Header */
+        .main-header {
+            height: var(--header-height);
+            background: var(--bg-white);
+            border-bottom: 1px solid #F0F0F0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+
+        .model-selector {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        /* User Menu Dropdown */
+        .user-menu {
+            position: absolute;
+            top: 48px;
+            right: 0;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            min-width: 180px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .user-menu.show {
+            display: block;
+        }
+
+        .user-menu-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-menu-item:hover {
+            background: var(--bg-body);
+        }
+
+        .user-menu-divider {
+            height: 1px;
+            background: var(--border-color);
+            margin: 4px 0;
+        }
+
+        /* Chat Area */
+        .chat-scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 15% 40px;
+        }
+
+        /* Input Area */
+        .input-area-wrapper {
+            background: linear-gradient(to bottom, rgba(247, 248, 250, 0), var(--bg-body) 20%);
+            padding: 0 15% 24px;
+        }
+
+        .input-box {
+            background: var(--bg-white);
+            border: 1px solid #E6E8EB;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-textarea {
+            width: 100%;
+            border: none;
+            resize: none;
+            outline: none;
+            min-height: 48px;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .input-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            color: var(--text-tertiary);
+        }
+
+        /* --- Right Panel (Annotation) --- */
+        .right-panel {
+            width: var(--annotation-panel-width);
+            background: var(--bg-white);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            transition: margin-right 0.3s ease;
+            position: relative;
+        }
+
+        .right-panel.collapsed {
+            margin-right: calc(-1 * var(--annotation-panel-width));
+        }
+
+        .panel-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .panel-toggle-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 18px;
+        }
+
+        .annotation-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        /* =========================================
+           3. UI Components (Messages)
+           ========================================= */
+        .message-row {
+            display: flex;
+            margin-bottom: 24px;
+            gap: 12px;
+        }
+
+        .message-row.user {
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #ddd;
+            flex-shrink: 0;
+        }
+
+        .avatar.agent {
+            background: url('https://agent.teleai.com.cn/favicon.ico') center/cover no-repeat, #e0e0e0;
+        }
+
+        .avatar.user {
+            background-color: var(--primary-blue);
+        }
+
+        .bubble {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        .message-row.user .bubble {
+            background-color: var(--primary-blue);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message-row.agent .bubble {
+            background-color: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 2px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+        }
+
+        /* =========================================
+           4. Digital Annotation System
+           ========================================= */
+        .anno-badge {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 24px;
+            height: 24px;
+            background-color: var(--primary-blue);
+            color: white;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: bold;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            position: absolute;
+            z-index: 100;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .anno-badge:hover {
+            transform: scale(1.1);
+        }
+
+        .anno-badge.top-right {
+            top: -10px;
+            right: -10px;
+        }
+
+        .anno-badge.top-left {
+            top: -10px;
+            left: -10px;
+        }
+
+        /* Global Toggle Switch */
+        .global-anno-switch {
+            position: fixed;
+            top: 12px;
+            right: 24px;
+            z-index: 9999;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .switch-track {
+            width: 36px;
+            height: 20px;
+            background: #ccc;
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .switch-knob {
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+
+        .global-anno-switch.active .switch-track {
+            background: var(--primary-blue);
+        }
+
+        .global-anno-switch.active .switch-knob {
+            left: 18px;
+        }
+
+        .anno-card {
+            background: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+        }
+
+        .anno-card.active {
+            border-left-color: var(--primary-blue);
+            background-color: #F8FAFC;
+        }
+
+        .anno-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .anno-idx {
+            background: var(--primary-blue);
+            color: white;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            font-size: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .anno-title {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .anno-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .anno-path {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        body.hide-annotations .anno-badge {
+            display: none !important;
+        }
+
+        body.hide-annotations .right-panel {
+            margin-right: calc(-1 * var(--annotation-panel-width));
+        }
+
+        /* =========================================
+           5. Modal Styles (Personalization Settings)
+           ========================================= */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-container {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Personalization Modal */
+        .personalization-modal {
+            width: 720px;
+            max-height: 80vh;
+        }
+
+        .modal-sidebar {
+            width: 200px;
+            background: #F7F8FA;
+            border-right: 1px solid #E5E7EB;
+            padding: 24px 0;
+        }
+
+        .modal-menu-item {
+            padding: 10px 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 14px;
+            position: relative;
+        }
+
+        .modal-menu-item:hover {
+            background: #EDEFF2;
+        }
+
+        .modal-menu-item.active {
+            background: #E8F0FF;
+            color: var(--primary-blue);
+            font-weight: 500;
+            border-right: 2px solid var(--primary-blue);
+        }
+
+        .modal-content-area {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            max-height: 80vh;
+        }
+
+        .modal-close-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: #999;
+            cursor: pointer;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary-blue);
+        }
+
+        .form-textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .form-textarea:focus {
+            border-color: var(--primary-blue);
+        }
+
+        .char-counter {
+            text-align: right;
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+        }
+
+        /* Dropdown for职业 */
+        .dropdown-container {
+            position: relative;
+        }
+
+        .dropdown-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            z-index: 100;
+        }
+
+        .dropdown-suggestions.show {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .dropdown-item:hover {
+            background: var(--bg-body);
+        }
+
+        /* Checkbox Group */
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            margin-top: 2px;
+            cursor: pointer;
+        }
+
+        .checkbox-label {
+            flex: 1;
+            font-size: 14px;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        /* File Upload */
+        .upload-area {
+            border: 2px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary-blue);
+            background: var(--primary-light-bg);
+        }
+
+        .upload-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .upload-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .upload-hint {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+        }
+
+        .file-list {
+            margin-top: 16px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .file-name {
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .file-meta {
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        .file-remove {
+            background: none;
+            border: none;
+            color: #ff4d4f;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .template-desc {
+            margin-top: 8px;
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn {
+            padding: 8px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-blue-hover);
+        }
+
+        .btn-secondary {
+            background: white;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        .btn-danger {
+            background: white;
+            border: 1px solid #ff4d4f;
+            color: #ff4d4f;
+        }
+
+        .btn-danger:hover {
+            background: #fff1f0;
+        }
+
+        /* Toast Message */
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: none;
+            z-index: 10000;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        .toast.success {
+            border-left: 4px solid #52c41a;
+        }
+
+        .toast.error {
+            border-left: 4px solid #ff4d4f;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        /* Confirm Dialog */
+        .confirm-dialog {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .confirm-dialog.active {
+            display: flex;
+        }
+
+        .confirm-content {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .confirm-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .confirm-message {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .confirm-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+    </style>
+</head>
+
+<body class="show-annotations">
+
+    <!-- Global Annotation Toggle -->
+    <div class="global-anno-switch active" id="globalSwitch" onclick="toggleAnnotations()">
+        <span>PRD 标注模式</span>
+        <div class="switch-track">
+            <div class="switch-knob"></div>
+        </div>
+    </div>
+
+    <!-- Toast Message -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Confirm Dialog -->
+    <div class="confirm-dialog" id="confirmDialog">
+        <div class="confirm-content">
+            <div class="confirm-title" id="confirmTitle"></div>
+            <div class="confirm-message" id="confirmMessage"></div>
+            <div class="confirm-buttons">
+                <button class="btn btn-secondary" onclick="closeConfirm()">取消</button>
+                <button class="btn btn-primary" id="confirmBtn">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Personalization Modal -->
+    <div class="modal-overlay" id="personalizationModal">
+        <div class="modal-container personalization-modal">
+            <div class="modal-sidebar">
+                <div class="modal-menu-item active">个性化设置</div>
+                <div class="modal-menu-item">基础设置</div>
+                <div class="modal-menu-item">定时任务</div>
+            </div>
+            <div class="modal-content-area">
+                <h3 style="margin-bottom: 20px; font-size: 16px;">个性化设置</h3>
+
+                <!-- 昵称 -->
+                <div class="form-group" style="position: relative;">
+                    <label class="form-label">
+                        昵称
+                        <div class="anno-badge top-right" data-id="1">1</div>
+                    </label>
+                    <input type="text" class="form-input" id="nicknameInput" placeholder="请输入您的昵称" maxlength="20">
+                    <div class="char-counter"><span id="nicknameCount">0</span>/20</div>
+                    <div class="form-hint">智能体将使用该昵称称呼您</div>
+                </div>
+
+                <!-- 职业 -->
+                <div class="form-group" style="position: relative;">
+                    <label class="form-label">
+                        职业
+                        <div class="anno-badge top-right" data-id="2">2</div>
+                    </label>
+                    <div class="dropdown-container">
+                        <input type="text" class="form-input" id="jobInput" placeholder="请输入或选择您的职业" maxlength="30">
+                        <div class="dropdown-suggestions" id="jobSuggestions"></div>
+                    </div>
+                    <div class="form-hint">选择职业后，期望输出推荐将自动调整</div>
+                </div>
+
+                <!-- 更多信息 -->
+                <div class="form-group" style="position: relative;">
+                    <label class="form-label">
+                        更多信息
+                        <div class="anno-badge top-right" data-id="3">3</div>
+                    </label>
+                    <textarea class="form-textarea" id="moreInfoInput" placeholder="可以填写您的工作背景、偏好、所在地等信息，帮助智能体更好地理解您的需求" maxlength="500"></textarea>
+                    <div class="char-counter"><span id="moreInfoCount">0</span>/500</div>
+                </div>
+
+                <!-- 期望输出 -->
+                <div class="form-group" style="position: relative;">
+                    <label class="form-label">
+                        期望输出
+                        <div class="anno-badge top-right" data-id="4">4</div>
+                    </label>
+                    <div class="checkbox-group" id="outputPreferences"></div>
+                    <div style="margin-top: 12px;">
+                        <input type="text" class="form-input" id="customOutputInput" placeholder="自定义期望输出（可选）" maxlength="200">
+                        <div class="char-counter"><span id="customOutputCount">0</span>/200</div>
+                    </div>
+                </div>
+
+                <!-- 工作模版上传 -->
+                <div class="form-group" style="position: relative;">
+                    <label class="form-label">
+                        工作模版上传
+                        <div class="anno-badge top-right" data-id="5">5</div>
+                    </label>
+                    <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                        <div class="upload-icon">📁</div>
+                        <div class="upload-text">点击上传工作模版文件</div>
+                        <div class="upload-hint">支持 .docx, .xlsx, .pptx, .pdf, .txt, .md 格式，单个文件不超过10MB</div>
+                    </div>
+                    <input type="file" id="fileInput" accept=".docx,.xlsx,.pptx,.pdf,.txt,.md" multiple style="display: none;" onchange="handleFileUpload(event)">
+                    <div class="file-list" id="fileList"></div>
+                </div>
+
+                <!-- 按钮组 -->
+                <div class="btn-group">
+                    <button class="btn btn-danger" onclick="showResetConfirm()" style="position: relative;">
+                        重置
+                        <div class="anno-badge top-right" data-id="8">8</div>
+                    </button>
+                    <button class="btn btn-secondary" onclick="showCancelConfirm()" style="position: relative;">
+                        取消
+                        <div class="anno-badge top-right" data-id="7">7</div>
+                    </button>
+                    <button class="btn btn-primary" onclick="saveSettings()" style="position: relative;">
+                        保存
+                        <div class="anno-badge top-right" data-id="6">6</div>
+                    </button>
+                </div>
+            </div>
+            <button class="modal-close-btn" onclick="closePersonalizationModal()">×</button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- 1. Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <button class="new-chat-btn">
+                    <span>+</span> 创建新任务
+                </button>
+            </div>
+            <div class="history-list">
+                <div class="history-group-title">今天</div>
+                <div class="history-item active">2024年度审计材料整理</div>
+                <div class="history-item">财务数据分析报告</div>
+                <div class="history-group-title">昨天</div>
+                <div class="history-item">季度财务汇总表</div>
+            </div>
+        </aside>
+
+        <!-- 2. Main Content -->
+        <main class="main-content">
+            <header class="main-header">
+                <div class="model-selector">
+                    星辰超级智能体 2.0 <span style="font-size: 10px; background:#Eef2ff; color:#3168f5; padding:2px 6px; border-radius:4px;">PRO</span>
+                </div>
+                <div class="header-actions">
+                    <span style="font-size: 18px; cursor: pointer;">⚙️</span>
+                    <div class="user-avatar" onclick="toggleUserMenu()" style="position: relative;">
+                        李
+                        <div class="anno-badge top-right" data-id="9">9</div>
+                        <div class="user-menu" id="userMenu">
+                            <div class="user-menu-item" onclick="openPersonalizationModal()" style="position: relative;">
+                                👤 个性化设置
+                                <div class="anno-badge top-right" data-id="10">10</div>
+                            </div>
+                            <div class="user-menu-divider"></div>
+                            <div class="user-menu-item">📊 使用统计</div>
+                            <div class="user-menu-item">🔑 账户设置</div>
+                            <div class="user-menu-divider"></div>
+                            <div class="user-menu-item">🚪 退出登录</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="chat-scroll-area">
+                <div class="message-row agent">
+                    <div class="avatar agent"></div>
+                    <div class="bubble">
+                        李明，下午好！我是您的专属智能体。我已了解您是某国企财务组组员，负责审计材料整理。我将按照您的期望输出要求，为您提供专业的财务支持服务。
+                    </div>
+                </div>
+
+                <div class="message-row user">
+                    <div class="avatar user"></div>
+                    <div class="bubble">
+                        帮我整理2024年度审计材料
+                    </div>
+                </div>
+
+                <div class="message-row agent">
+                    <div class="avatar agent"></div>
+                    <div class="bubble">
+                        好的，李明。我将根据您上传的审计材料模版，为您整理2024年度审计材料。生成的文件将包含：<br><br>
+                        1. 基础信息表：企业基本情况<br>
+                        2. 财务数据表：使用数据透视表，异常项用红色高亮标注<br>
+                        3. 附件清单：列出所有支撑材料及来源<br><br>
+                        <div style="margin-top:8px; padding:8px; background:#F7F8FA; border-radius:6px; font-size:12px; color:var(--text-secondary);">
+                            ⟳ 正在生成审计材料...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area-wrapper">
+                <div class="input-box">
+                    <textarea class="input-textarea" placeholder="输入你的任务需求..."></textarea>
+                    <div class="input-footer">
+                        <div class="input-actions" style="display:flex; gap:16px;">
+                            <div class="action-icon" title="上传附件" style="cursor:pointer; color:var(--text-secondary);">📎</div>
+                            <div class="action-icon" title="知识库" style="cursor:pointer; color:var(--text-secondary);">📄</div>
+                            <div class="action-icon" title="MCP工具" style="cursor:pointer; color:var(--text-secondary);">🧩</div>
+                        </div>
+                        <button style="background:var(--primary-blue); color:white; border:none; padding:6px 16px; border-radius:4px; font-size:12px; cursor:pointer;">发送</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 3. Right Panel (Annotation) -->
+        <aside class="right-panel" id="rightPanel">
+            <div class="panel-header">
+                <div class="panel-title">PRD 标注说明</div>
+                <button class="panel-toggle-btn" onclick="toggleRightPanel()">◀</button>
+            </div>
+
+            <div class="annotation-list" id="annotationList">
+                <!-- Annotations will be dynamically inserted -->
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // ========== State Management ==========
+        let hasUnsavedChanges = false;
+        let uploadedFiles = [];
+
+        const jobOptions = [
+            '财务会计人员',
+            '数据分析师',
+            '产品经理',
+            '市场/运营人员',
+            '投资分析师',
+            '管理咨询顾问',
+            '内容创作者',
+            '自由职业者'
+        ];
+
+        const outputPreferencesByJob = {
+            '财务会计人员': [
+                '希望使用数据透视表',
+                '希望高亮关键决策数据',
+                '希望输出符合财务报表规范',
+                '希望对异常数据进行标注和说明'
+            ],
+            '数据分析师': [
+                '希望使用数据透视表',
+                '希望高亮关键决策数据',
+                '希望提供数据可视化图表'
+            ],
+            '产品经理': [
+                '希望输出包含用户故事和场景描述',
+                '希望提供数据支撑和可衡量的指标',
+                '希望输出格式符合PRD规范'
+            ],
+            '投资分析师': [
+                '希望始终为调研结果提供支持数据和佐证来源',
+                '希望输出结构化的调研报告',
+                '希望包含竞品对比分析'
+            ],
+            '管理咨询顾问': [
+                '希望始终为调研结果提供支持数据和佐证来源',
+                '希望输出结构化的调研报告',
+                '希望包含竞品对比分析'
+            ],
+            'default': [
+                '希望输出简洁明了，避免冗长',
+                '希望输出详细完整，包含所有细节',
+                '希望输出包含可操作的建议'
+            ]
+        };
+
+        // ========== Annotation Data ==========
+        const annotations = [
+            {
+                id: 1,
+                title: '昵称输入框',
+                desc: '组件类型：单行文本输入框。支持中文、英文、数字，最多20个字符。实时显示字符计数。为空时智能体使用默认称呼。禁止输入特殊字符（如表情符号、HTML标签等）。',
+                path: '点击用户头像 → 个性化设置 → 昵称字段'
+            },
+            {
+                id: 2,
+                title: '职业输入框',
+                desc: '组件类型：单行文本输入框（带智能推荐下拉框）。支持自由输入或选择推荐职业。输入时显示职业推荐下拉列表。职业填写后，期望输出区域的推荐选项会动态变化。最多30个字符，非必填。',
+                path: '点击用户头像 → 个性化设置 → 职业字段'
+            },
+            {
+                id: 3,
+                title: '更多信息输入框',
+                desc: '组件类型：多行文本输入框。支持多行输入，最多500个字符。实时显示字符计数。用于填写工作背景、偏好、所在地等信息，帮助智能体更好地理解用户需求。非必填。',
+                path: '点击用户头像 → 个性化设置 → 更多信息字段'
+            },
+            {
+                id: 4,
+                title: '期望输出选项',
+                desc: '组件类型：多选框 + 自定义输入框。当用户填写职业后，系统根据职业推荐期望输出选项。用户可勾选多个推荐选项。用户可在自定义输入框中添加自定义期望输出（最多200个字符）。职业变更时，推荐选项动态更新，但用户已选择的选项保留。',
+                path: '点击用户头像 → 个性化设置 → 期望输出字段'
+            },
+            {
+                id: 5,
+                title: '工作模版上传区域',
+                desc: '组件类型：文件上传组件 + 文件列表 + 模版说明输入框。点击上传区域打开文件选择对话框。支持格式：.docx, .xlsx, .pptx, .pdf, .txt, .md。单个文件不超过10MB，最多上传5个文件。上传成功后显示文件名、大小、上传时间。每个文件可添加模版说明（多行文本，最多1000个字符）。支持删除已上传的文件。',
+                path: '点击用户头像 → 个性化设置 → 工作模版上传区域'
+            },
+            {
+                id: 6,
+                title: '保存按钮',
+                desc: '组件类型：主要操作按钮。点击后触发字段校验。校验通过后保存个性化配置，显示"个性化设置保存成功"提示（Toast，2秒后自动关闭），关闭设置页面。校验失败时，高亮显示错误字段，并在字段下方显示错误提示，不关闭页面。',
+                path: '点击用户头像 → 个性化设置 → 底部按钮区域'
+            },
+            {
+                id: 7,
+                title: '取消按钮',
+                desc: '组件类型：次要操作按钮。点击后检查是否有未保存的更改。如有更改，弹出确认弹窗："您有未保存的更改，确定要离开吗？"（包含"确定"和"取消"按钮）。确认后丢弃所有未保存的更改，关闭设置页面。如果用户未做任何更改，直接关闭页面，不显示确认弹窗。',
+                path: '点击用户头像 → 个性化设置 → 底部按钮区域'
+            },
+            {
+                id: 8,
+                title: '重置按钮',
+                desc: '组件类型：危险操作按钮。点击后弹出确认弹窗："确定要重置所有个性化设置吗？此操作不可撤销。"（包含"确定"和"取消"按钮）。确认后清空所有个性化配置字段，恢复为默认状态。重置后显示提示："个性化设置已重置"（Toast，2秒后自动消失）。',
+                path: '点击用户头像 → 个性化设置 → 底部按钮区域'
+            },
+            {
+                id: 9,
+                title: '用户头像',
+                desc: '组件类型：头像按钮。显示用户昵称首字（如"李"）。点击后显示用户菜单下拉框，包含"个性化设置"、"使用统计"、"账户设置"、"退出登录"等选项。',
+                path: '主界面右上角'
+            },
+            {
+                id: 10,
+                title: '个性化设置菜单项',
+                desc: '组件类型：菜单项。点击后打开个性化设置弹窗。弹窗为模态框，包含左侧菜单（个性化设置、基础设置、定时任务）和右侧内容区域。个性化设置为默认选中状态。',
+                path: '点击用户头像后可见'
+            }
+        ];
+
+        // ========== Initialization ==========
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeAnnotations();
+            initializeJobInput();
+            initializeCharCounters();
+            initializeFormTracking();
+            loadMockData();
+        });
+
+        function initializeAnnotations() {
+            const listEl = document.getElementById('annotationList');
+            listEl.innerHTML = annotations.map(anno => `
+                <div class="anno-card" data-target="${anno.id}">
+                    <div class="anno-header">
+                        <div class="anno-idx">${anno.id}</div>
+                        <div class="anno-title">${anno.title}</div>
+                    </div>
+                    <div class="anno-desc">${anno.desc}</div>
+                    ${anno.path ? `<div class="anno-path">操作路径：${anno.path}</div>` : ''}
+                </div>
+            `).join('');
+
+            // Add click handlers
+            document.querySelectorAll('.anno-badge').forEach(badge => {
+                badge.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = badge.getAttribute('data-id');
+                    highlightAnnotation(id);
+                });
+            });
+
+            document.querySelectorAll('.anno-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const id = card.getAttribute('data-target');
+                    document.querySelectorAll('.anno-card').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                });
+            });
+        }
+
+        function highlightAnnotation(id) {
+            // Ensure panel is open
+            if (document.body.classList.contains('hide-annotations')) {
+                toggleAnnotations();
+            }
+
+            // Highlight card
+            document.querySelectorAll('.anno-card').forEach(c => c.classList.remove('active'));
+            const target = document.querySelector(`.anno-card[data-target="${id}"]`);
+            if (target) {
+                target.classList.add('active');
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function initializeJobInput() {
+            const jobInput = document.getElementById('jobInput');
+            const suggestions = document.getElementById('jobSuggestions');
+
+            jobInput.addEventListener('input', (e) => {
+                hasUnsavedChanges = true;
+                const value = e.target.value.toLowerCase();
+
+                if (value) {
+                    const filtered = jobOptions.filter(job => job.toLowerCase().includes(value));
+                    if (filtered.length > 0) {
+                        suggestions.innerHTML = filtered.map(job =>
+                            `<div class="dropdown-item" onclick="selectJob('${job}')">${job}</div>`
+                        ).join('');
+                        suggestions.classList.add('show');
+                    } else {
+                        suggestions.classList.remove('show');
+                    }
+                } else {
+                    suggestions.classList.remove('show');
+                }
+
+                updateOutputPreferences();
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.dropdown-container')) {
+                    suggestions.classList.remove('show');
+                }
+            });
+        }
+
+        function selectJob(job) {
+            document.getElementById('jobInput').value = job;
+            document.getElementById('jobSuggestions').classList.remove('show');
+            hasUnsavedChanges = true;
+            updateOutputPreferences();
+        }
+
+        function updateOutputPreferences() {
+            const job = document.getElementById('jobInput').value;
+            const preferencesContainer = document.getElementById('outputPreferences');
+
+            let preferences = outputPreferencesByJob[job] || outputPreferencesByJob['default'];
+
+            // Get currently selected preferences
+            const currentSelections = Array.from(preferencesContainer.querySelectorAll('input[type="checkbox"]:checked'))
+                .map(cb => cb.nextElementSibling.textContent);
+
+            preferencesContainer.innerHTML = preferences.map((pref, idx) => `
+                <div class="checkbox-item">
+                    <input type="checkbox" id="pref${idx}" ${currentSelections.includes(pref) ? 'checked' : ''} onchange="hasUnsavedChanges = true">
+                    <label class="checkbox-label" for="pref${idx}">${pref}</label>
+                </div>
+            `).join('');
+        }
+
+        function initializeCharCounters() {
+            const counters = [
+                { inputId: 'nicknameInput', countId: 'nicknameCount' },
+                { inputId: 'moreInfoInput', countId: 'moreInfoCount' },
+                { inputId: 'customOutputInput', countId: 'customOutputCount' }
+            ];
+
+            counters.forEach(({ inputId, countId }) => {
+                const input = document.getElementById(inputId);
+                const counter = document.getElementById(countId);
+
+                input.addEventListener('input', () => {
+                    hasUnsavedChanges = true;
+                    counter.textContent = input.value.length;
+                });
+            });
+        }
+
+        function initializeFormTracking() {
+            const inputs = document.querySelectorAll('.form-input, .form-textarea');
+            inputs.forEach(input => {
+                input.addEventListener('input', () => {
+                    hasUnsavedChanges = true;
+                });
+            });
+        }
+
+        function loadMockData() {
+            // Load mock personalization data
+            document.getElementById('nicknameInput').value = '李明';
+            document.getElementById('nicknameCount').textContent = '2';
+
+            document.getElementById('jobInput').value = '财务会计人员';
+
+            document.getElementById('moreInfoInput').value = '某国企财务组组员，负责审计材料整理';
+            document.getElementById('moreInfoCount').textContent = '20';
+
+            updateOutputPreferences();
+
+            // Check some preferences
+            setTimeout(() => {
+                const checkboxes = document.querySelectorAll('#outputPreferences input[type="checkbox"]');
+                if (checkboxes.length > 0) {
+                    checkboxes[0].checked = true;
+                    checkboxes[1].checked = true;
+                }
+            }, 100);
+
+            // Mock uploaded file
+            uploadedFiles = [{
+                name: '审计材料汇总模版.xlsx',
+                size: '245 KB',
+                date: '2026-01-19',
+                description: '审计材料汇总表，包含三个工作表：\n1. 基础信息表：企业基本情况，需简洁准确\n2. 财务数据表：使用数据透视表，高亮异常项\n3. 附件清单：列出所有支撑材料，注明来源'
+            }];
+
+            renderFileList();
+
+            // Reset unsaved changes flag after loading mock data
+            setTimeout(() => {
+                hasUnsavedChanges = false;
+            }, 200);
+        }
+
+        // ========== File Upload ==========
+        function handleFileUpload(event) {
+            const files = Array.from(event.target.files);
+
+            // Check file count limit
+            if (uploadedFiles.length + files.length > 5) {
+                showToast('最多只能上传5个文件', 'error');
+                return;
+            }
+
+            files.forEach(file => {
+                // Check file size
+                if (file.size > 10 * 1024 * 1024) {
+                    showToast(`文件 ${file.name} 超过10MB限制`, 'error');
+                    return;
+                }
+
+                // Check file type
+                const validTypes = ['.docx', '.xlsx', '.pptx', '.pdf', '.txt', '.md'];
+                const fileExt = '.' + file.name.split('.').pop().toLowerCase();
+                if (!validTypes.includes(fileExt)) {
+                    showToast(`文件 ${file.name} 格式不支持`, 'error');
+                    return;
+                }
+
+                uploadedFiles.push({
+                    name: file.name,
+                    size: formatFileSize(file.size),
+                    date: new Date().toISOString().split('T')[0],
+                    description: ''
+                });
+            });
+
+            renderFileList();
+            hasUnsavedChanges = true;
+            event.target.value = ''; // Reset input
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function renderFileList() {
+            const fileListEl = document.getElementById('fileList');
+
+            if (uploadedFiles.length === 0) {
+                fileListEl.innerHTML = '';
+                return;
+            }
+
+            fileListEl.innerHTML = uploadedFiles.map((file, idx) => `
+                <div class="file-item">
+                    <div class="file-info">
+                        <div>
+                            <div class="file-name">📄 ${file.name}</div>
+                            <div class="file-meta">${file.size} · ${file.date}</div>
+                        </div>
+                    </div>
+                    <button class="file-remove" onclick="removeFile(${idx})">×</button>
+                </div>
+                <div class="template-desc">
+                    <textarea class="form-textarea" placeholder="请描述该模版的用途和各部分写作要求"
+                              onchange="updateFileDescription(${idx}, this.value)"
+                              style="min-height: 60px;">${file.description}</textarea>
+                </div>
+            `).join('');
+        }
+
+        function removeFile(index) {
+            uploadedFiles.splice(index, 1);
+            renderFileList();
+            hasUnsavedChanges = true;
+        }
+
+        function updateFileDescription(index, value) {
+            uploadedFiles[index].description = value;
+            hasUnsavedChanges = true;
+        }
+
+        // ========== Modal Controls ==========
+        function toggleUserMenu() {
+            const menu = document.getElementById('userMenu');
+            menu.classList.toggle('show');
+        }
+
+        function openPersonalizationModal() {
+            document.getElementById('personalizationModal').classList.add('active');
+            document.getElementById('userMenu').classList.remove('show');
+        }
+
+        function closePersonalizationModal() {
+            if (hasUnsavedChanges) {
+                showCancelConfirm();
+            } else {
+                document.getElementById('personalizationModal').classList.remove('active');
+            }
+        }
+
+        // ========== Save/Cancel/Reset ==========
+        function saveSettings() {
+            // Validate nickname
+            const nickname = document.getElementById('nicknameInput').value;
+            if (nickname && /[<>'"&]/.test(nickname)) {
+                showToast('昵称不能包含特殊字符', 'error');
+                return;
+            }
+
+            // Validate at least one output preference
+            const checkedPrefs = document.querySelectorAll('#outputPreferences input[type="checkbox"]:checked');
+            const customOutput = document.getElementById('customOutputInput').value;
+            if (checkedPrefs.length === 0 && !customOutput) {
+                showToast('请至少选择一个期望输出或填写自定义期望输出', 'error');
+                return;
+            }
+
+            // Save successful
+            showToast('个性化设置保存成功', 'success');
+            hasUnsavedChanges = false;
+
+            setTimeout(() => {
+                document.getElementById('personalizationModal').classList.remove('active');
+            }, 2000);
+        }
+
+        function showCancelConfirm() {
+            if (hasUnsavedChanges) {
+                showConfirm(
+                    '确认离开',
+                    '您有未保存的更改，确定要离开吗？',
+                    () => {
+                        hasUnsavedChanges = false;
+                        document.getElementById('personalizationModal').classList.remove('active');
+                    }
+                );
+            } else {
+                document.getElementById('personalizationModal').classList.remove('active');
+            }
+        }
+
+        function showResetConfirm() {
+            showConfirm(
+                '确认重置',
+                '确定要重置所有个性化设置吗？此操作不可撤销。',
+                () => {
+                    // Reset all fields
+                    document.getElementById('nicknameInput').value = '';
+                    document.getElementById('nicknameCount').textContent = '0';
+                    document.getElementById('jobInput').value = '';
+                    document.getElementById('moreInfoInput').value = '';
+                    document.getElementById('moreInfoCount').textContent = '0';
+                    document.getElementById('customOutputInput').value = '';
+                    document.getElementById('customOutputCount').textContent = '0';
+                    document.querySelectorAll('#outputPreferences input[type="checkbox"]').forEach(cb => cb.checked = false);
+                    uploadedFiles = [];
+                    renderFileList();
+
+                    showToast('个性化设置已重置', 'success');
+                    hasUnsavedChanges = false;
+                }
+            );
+        }
+
+        // ========== UI Utilities ==========
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            document.getElementById('confirmDialog').classList.add('active');
+
+            document.getElementById('confirmBtn').onclick = () => {
+                onConfirm();
+                closeConfirm();
+            };
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirmDialog').classList.remove('active');
+        }
+
+        function toggleAnnotations() {
+            const body = document.body;
+            const switchEl = document.getElementById('globalSwitch');
+            const rightPanel = document.getElementById('rightPanel');
+
+            if (body.classList.contains('hide-annotations')) {
+                body.classList.remove('hide-annotations');
+                switchEl.classList.add('active');
+                rightPanel.classList.remove('collapsed');
+            } else {
+                body.classList.add('hide-annotations');
+                switchEl.classList.remove('active');
+                rightPanel.classList.add('collapsed');
+            }
+        }
+
+        function toggleRightPanel() {
+            const rightPanel = document.getElementById('rightPanel');
+            rightPanel.classList.toggle('collapsed');
+        }
+
+        // Close modals on outside click
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                if (event.target.id === 'personalizationModal') {
+                    closePersonalizationModal();
+                }
+            }
+
+            // Close user menu when clicking outside
+            if (!event.target.closest('.user-avatar') && !event.target.closest('.user-menu')) {
+                document.getElementById('userMenu').classList.remove('show');
+            }
+        }
+
+        // Close dropdown suggestions when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.dropdown-container')) {
+                document.getElementById('jobSuggestions').classList.remove('show');
+            }
+        });
+    </script>
+</body>
+
+</html>
