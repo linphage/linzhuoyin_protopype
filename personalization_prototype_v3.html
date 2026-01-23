@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRD原型 - 星辰超级智能体个性化设置</title>
+    <style>
+        /* =========================================
+           1. Design Tokens (Live Product Verified)
+           ========================================= */
+        :root {
+            /* 核心品牌色 - 取自线上实测 #3168F5 */
+            --primary-blue: #3168F5;
+            --primary-blue-hover: #295ed9;
+            --primary-light-bg: #F1F7FF;
+
+            /* 中性色 */
+            --bg-body: #F7F8FA;
+            --bg-white: #FFFFFF;
+            --bg-sider: #FFFFFF;
+
+            --text-primary: #181818;
+            --text-secondary: #5C6273;
+            --text-tertiary: #878EA0;
+            --text-error: #F5222D;
+
+            --border-color: #E5E7EB;
+            --divider-color: #F0F0F0;
+            --error-border: #F5222D;
+
+            /* 布局尺寸 */
+            --sidebar-width: 182px;
+            --header-height: 56px;
+            --annotation-panel-width: 340px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            font-size: 14px;
+            overflow: hidden;
+        }
+
+        /* =========================================
+           2. App Layout Structure
+           ========================================= */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- Left Sidebar --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-sider);
+            border-right:1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            height: 36px;
+            background-color: var(--primary-light-bg);
+            color: var(--primary-blue);
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            background-color: #e1edff;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 8px;
+        }
+
+        .history-group-title {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            padding: 12px 8px 4px;
+        }
+
+        .history-item {
+            padding: 10px 8px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background 0.2s;
+            font-size: 13px;
+        }
+
+        .history-item:hover {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+        }
+
+        .history-item.active {
+            background-color: #E8F0FF;
+            color: var(--primary-blue);
+            font-weight: 500;
+        }
+
+        /* --- Main Content Area --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-body);
+            position: relative;
+            min-width: 0;
+        }
+
+        /* Header */
+        .main-header {
+            height: var(--header-height);
+            background: var(--bg-white);
+            border-bottom: 1px solid #F0F0F0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+
+        .model-selector {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Settings Page Overlay */
+        .settings-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 200;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .settings-overlay.active {
+            display: flex;
+        }
+
+        .settings-modal {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+            width: 680px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .settings-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .settings-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .close-icon {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .close-icon:hover {
+            background-color: var(--bg-body);
+        }
+
+        .settings-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .section-divider {
+            height: 1px;
+            background: var(--divider-color);
+            margin: 24px 0;
+        }
+
+        /* Collapsible Section Header */
+        .collapsible-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 12px;
+        }
+
+        .collapsible-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .collapsible-arrow {
+            color: var(--text-secondary);
+            font-size: 12px;
+            transition: transform 0.3s ease;
+            width: 16px;
+            height: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .collapsible-header.expanded .collapsible-arrow {
+            transform: rotate(0deg);
+        }
+
+        .collapsible-header.collapsed .collapsible-arrow {
+            transform: rotate(-90deg);
+        }
+
+        .collapsible-content {
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+            overflow: hidden;
+            max-height: 1000px;
+            opacity: 1;
+        }
+
+        .collapsible-content.collapsed {
+            max-height: 0;
+            opacity: 0;
+            margin-bottom: 0;
+        }
+
+        /* Form Fields */
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .form-group label .required {
+            color: var(--text-error);
+            margin-left: 2px;
+        }
+
+        .form-group label .hint {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-tertiary);
+            margin-left: 8px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper input[type="text"],
+        .input-wrapper textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .input-wrapper input[type="text"]:focus,
+        .input-wrapper textarea:focus {
+            border-color: var(--primary-blue);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(49, 104, 245, 0.1);
+        }
+
+        .input-wrapper textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .char-count {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        /* Dropdown */
+        .dropdown-wrapper {
+            position: relative;
+        }
+
+        .dropdown-wrapper select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: #fff;
+            cursor: pointer;
+            appearance: none;
+            font-family: inherit;
+        }
+
+        .dropdown-wrapper select:focus {
+            border-color: var(--primary-blue);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(49, 104, 245, 0.1);
+        }
+
+        .dropdown-arrow {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: var(--text-secondary);
+        }
+
+        .custom-job-input {
+            margin-top: 12px;
+            display: none;
+        }
+
+        .custom-job-input.active {
+            display: block;
+        }
+
+        /* Radio & Checkbox Groups */
+        .option-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-item:hover {
+            background-color: var(--bg-body);
+            border-color: var(--primary-blue);
+        }
+
+        .option-item.selected {
+            background-color: #E8F0FF;
+            border-color: var(--primary-blue);
+        }
+
+        .option-item input[type="radio"],
+        .option-item input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        .option-item label {
+            flex: 1;
+            margin: 0;
+            cursor: pointer;
+            font-weight: 400;
+        }
+
+        /* Settings Footer */
+        .settings-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-white);
+        }
+
+        .footer-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-blue);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-blue-hover);
+        }
+
+        .btn-secondary {
+            background-color: #fff;
+            border-color: var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        .btn-danger {
+            background-color: #fff;
+            border-color: var(--text-error);
+            color: var(--text-error);
+        }
+
+        .btn-danger:hover {
+            background-color: #FFF0F0;
+        }
+
+        /* Error Messages */
+        .error-message {
+            font-size: 12px;
+            color: var(--text-error);
+            margin-top: 4px;
+            display: none;
+        }
+
+        .form-group.error input[type="text"],
+        .form-group.error textarea,
+        .form-group.error select {
+            border-color: var(--error-border);
+        }
+
+        .form-group.error .error-message {
+            display: block;
+        }
+
+        /* --- Right Panel (Annotation) --- */
+        .right-panel {
+            width: var(--annotation-panel-width);
+            background: var(--bg-white);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            transition: margin-right 0.3s ease;
+            z-index: 10000;
+        }
+
+        .right-panel.collapsed {
+            margin-right: -340px;
+        }
+
+        .panel-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .panel-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .panel-close:hover {
+            background-color: var(--bg-body);
+        }
+
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        /* =========================================
+           3. Digital Annotation System (Core Requirement)
+           ========================================= */
+        /* Annotation Badges */
+        .anno-badge {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 24px;
+            height: 24px;
+            background-color: var(--primary-blue);
+            color: white;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: bold;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            position: absolute;
+            z-index: 10000;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .anno-badge:hover {
+            transform: scale(1.1);
+        }
+
+        /* Position helper classes */
+        .anno-badge.top-right {
+            top: -12px;
+            right: -12px;
+        }
+
+        /* Global Toggle Switch (Fixed Top-Right) */
+        .global-anno-switch {
+            position: fixed;
+            top: 12px;
+            right: 24px;
+            z-index: 10001;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .switch-track {
+            width: 36px;
+            height: 20px;
+            background: #ccc;
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .switch-knob {
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+
+        /* Active State */
+        .global-anno-switch.active .switch-track {
+            background: var(--primary-blue);
+        }
+
+        .global-anno-switch.active .switch-knob {
+            left: 18px;
+        }
+
+        /* Annotation Cards */
+        .anno-card {
+            background: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+        }
+
+        .anno-card.active {
+            border-left-color: var(--primary-blue);
+            background-color: #F8FAFC;
+        }
+
+        .anno-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .anno-idx {
+            background: var(--primary-blue);
+            color: white;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            font-size: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .anno-title {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .anno-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Visibility Control */
+        body.hide-annotations .anno-badge {
+            display: none !important;
+        }
+
+        body.hide-annotations .right-panel {
+            margin-right: -340px;
+        }
+
+        /* User Avatar in Header */
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            background-color: var(--primary-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Toast Message */
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #52C41A;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 2000;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .toast.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="show-annotations">
+
+    <!-- Global Annotation Toggle -->
+    <div class="global-anno-switch active" id="globalSwitch" onclick="toggleAnnotations()">
+        <span>PRD 标注模式</span>
+        <div class="switch-track">
+            <div class="switch-knob"></div>
+        </div>
+    </div>
+
+    <!-- Toast Message -->
+    <div class="toast" id="toast"></div>
+
+    <div class="app-container">
+        <!-- 1. Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <button class="new-chat-btn">
+                    <span>+</span> 创建新任务
+                </button>
+            </div>
+            <div class="history-list">
+                <div class="history-group-title">今天</div>
+                <div class="history-item active">审计材料整理任务</div>
+                <div class="history-item">竞品调研报告生成</div>
+                <div class="history-group-title">昨天</div>
+                <div class="history-item">Python 脚本优化建议</div>
+            </div>
+        </aside>
+
+        <!-- 2. Main Content -->
+        <main class="main-content">
+            <header class="main-header">
+                <div class="model-selector">
+                    星辰超级智能体 2.0 <span
+                        style="font-size: 10px; background:#Eef2ff; color:#3168f5; padding:2px 6px; border-radius:4px;">PRO</span>
+                </div>
+                <div class="user-avatar" onclick="openSettings()">
+                    李
+                </div>
+            </header>
+
+            <!-- Settings Overlay -->
+            <div class="settings-overlay" id="settingsOverlay">
+                <div class="settings-modal">
+                    <div class="settings-header">
+                        <h2>个性化设置</h2>
+                        <button class="close-icon" onclick="closeSettings()">×</button>
+                    </div>
+
+                    <div class="settings-body">
+                        <!-- Section 1: Basic Info -->
+                        <div class="section-title">基础信息</div>
+
+                        <!-- Nickname -->
+                        <div class="form-group">
+                            <label>
+                                昵称
+                                <span class="hint">（选填，智能体会使用昵称称呼您）</span>
+                            </label>
+                            <div class="input-wrapper" style="position: relative;">
+                                <input type="text" id="nickname" placeholder="请输入您的昵称" maxlength="20" oninput="updateCharCount('nickname')">
+                                <span class="char-count" id="nicknameCount">0/20</span>
+                                <div class="anno-badge top-right" data-id="1">1</div>
+                            </div>
+                            <div class="error-message" id="nicknameError"></div>
+                        </div>
+
+                        <!-- Job -->
+                        <div class="form-group">
+                            <label>
+                                职业
+                                <span class="required">*</span>
+                            </label>
+                            <div class="dropdown-wrapper" style="position: relative;">
+                                <select id="jobSelect" onchange="onJobChange()">
+                                    <option value="">请选择您的职业</option>
+                                    <option value="finance">财务会计人员</option>
+                                    <option value="analyst">数据分析师</option>
+                                    <option value="product">产品经理</option>
+                                    <option value="marketing">市场/运营人员</option>
+                                    <option value="investment">投资分析师</option>
+                                    <option value="consultant">管理咨询顾问</option>
+                                    <option value="creator">内容创作者</option>
+                                    <option value="freelancer">自由职业者</option>
+                                    <option value="other">其他(自定义)</option>
+                                </select>
+                                <span class="dropdown-arrow">▼</span>
+                                <div class="anno-badge top-right" data-id="2">2</div>
+                            </div>
+                            <!-- Custom Job Input -->
+                            <div class="input-wrapper custom-job-input" id="customJobWrapper">
+                                <input type="text" id="customJob" placeholder="请输入您的职业" maxlength="30">
+                                <span class="char-count" id="customJobCount">0/30</span>
+                                <div class="anno-badge top-right" data-id="3">3</div>
+                            </div>
+                            <div class="error-message" id="jobError"></div>
+                        </div>
+
+                        <!-- More Info -->
+                        <div class="form-group">
+                            <label>
+                                更多信息
+                                <span class="hint">（选填，帮助智能体更好地了解您）</span>
+                            </label>
+                            <div class="input-wrapper" style="position: relative;">
+                                <textarea id="moreInfo" placeholder="可以填写您的工作背景、偏好、所在地等信息，帮助智能体更好地理解您的需求" maxlength="500" oninput="updateCharCount('moreInfo')"></textarea>
+                                <span class="char-count" id="moreInfoCount">0/500</span>
+                                <div class="anno-badge top-right" data-id="4">4</div>
+                            </div>
+                            <div class="error-message" id="moreInfoError"></div>
+                        </div>
+
+                        <div class="section-divider"></div>
+
+                        <!-- Section 2: Expected Output -->
+                        <div class="section-title">期望输出</div>
+
+                        <!-- Tone Selection - Collapsible -->
+                        <div class="form-group">
+                            <div class="collapsible-header expanded" id="toneHeader" onclick="toggleSection('toneHeader')">
+                                <div class="collapsible-title">
+                                    <label style="margin: 0;">语气选择</label>
+                                </div>
+                                <div class="collapsible-arrow">▼</div>
+                            </div>
+                            <div class="collapsible-content" id="toneContent">
+                                <div class="option-group">
+                                    <div class="option-item" onclick="selectRadio('tone', 'professional')">
+                                        <input type="radio" name="tone" value="professional" id="tone1">
+                                        <label for="tone1">希望输出语气专业严谨</label>
+                                    </div>
+                                    <div class="option-item" onclick="selectRadio('tone', 'neutral')">
+                                        <input type="radio" name="tone" value="neutral" id="tone2">
+                                        <label for="tone2">希望输出语气中立客观</label>
+                                    </div>
+                                    <div class="option-item" onclick="selectRadio('tone', 'casual')">
+                                        <input type="radio" name="tone" value="casual" id="tone3">
+                                        <label for="tone3">希望输出语气适度轻松</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="anno-badge top-right" data-id="5" style="top: -8px; right: -8px;">5</div>
+                        </div>
+
+                        <!-- Output Mode Selection - Collapsible -->
+                        <div class="form-group">
+                            <div class="collapsible-header expanded" id="modeHeader" onclick="toggleSection('modeHeader')">
+                                <div class="collapsible-title">
+                                    <label style="margin: 0;">输出模式</label>
+                                </div>
+                                <div class="collapsible-arrow">▼</div>
+                            </div>
+                            <div class="collapsible-content" id="modeContent">
+                                <div class="option-group">
+                                    <div class="option-item" onclick="selectRadio('mode', 'concise')">
+                                        <input type="radio" name="mode" value="concise" id="mode1">
+                                        <label for="mode1">我希望输出简短、直接、无冗余，突出"做什么"和"怎么做"</label>
+                                    </div>
+                                    <div class="option-item" onclick="selectRadio('mode', 'detailed')">
+                                        <input type="radio" name="mode" value="detailed" id="mode2">
+                                        <label for="mode2">我希望输出尽可能详细，提供完整背景、依据或步骤，支持我理解与决策。</label>
+                                    </div>
+                                    <div class="option-item" onclick="selectRadio('mode', 'guide')">
+                                        <input type="radio" name="mode" value="guide" id="mode3">
+                                        <label for="mode3">我希望智能体引导我思考，不急于给我答案，而是帮我想明白"为什么"和"真正要什么"</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="anno-badge top-right" data-id="6" style="top: -8px; right: -8px;">6</div>
+                        </div>
+
+                        <!-- Job-based Recommendations - Collapsible -->
+                        <div class="form-group">
+                            <div class="collapsible-header expanded" id="jobRecHeader" onclick="toggleSection('jobRecHeader')">
+                                <div class="collapsible-title">
+                                    <label style="margin: 0;">职业推荐选项</label>
+                                    <span class="hint" style="margin-left: 8px;">（根据您的职业自动推荐）</span>
+                                </div>
+                                <div class="collapsible-arrow">▼</div>
+                            </div>
+                            <div class="collapsible-content" id="jobRecContent">
+                                <div class="option-group" id="jobRecommendations">
+                                    <div class="option-item" onclick="toggleCheckbox(this)">
+                                        <input type="checkbox" value="pivot">
+                                        <label>希望使用数据透视表展示财务数据</label>
+                                    </div>
+                                    <div class="option-item" onclick="toggleCheckbox(this)">
+                                        <input type="checkbox" value="highlight">
+                                        <label>希望高亮关键决策指标和异常值</label>
+                                    </div>
+                                    <div class="option-item" onclick="toggleCheckbox(this)">
+                                        <input type="checkbox" value="standard">
+                                        <label>希望输出符合企业会计准则的规范报表</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="anno-badge top-right" data-id="7" style="top: -8px; right: -8px;">7</div>
+                        </div>
+
+                        <!-- Custom Expected Output -->
+                        <div class="form-group">
+                            <label>
+                                自定义期望输出
+                                <span class="hint">（选填，至少3行）</span>
+                            </label>
+                            <div class="input-wrapper" style="position: relative;">
+                                <textarea id="customOutput" placeholder="请输入您对输出的其他要求..." maxlength="500" style="min-height: 90px;" oninput="updateCharCount('customOutput')"></textarea>
+                                <span class="char-count" id="customOutputCount">0/500</span>
+                                <div class="anno-badge top-right" data-id="8">8</div>
+                            </div>
+                            <div class="error-message" id="customOutputError"></div>
+                        </div>
+                    </div>
+
+                    <div class="settings-footer">
+                        <button class="btn btn-danger" onclick="resetSettings()">重置</button>
+                        <div class="footer-buttons">
+                            <button class="btn btn-secondary" onclick="closeSettings()">取消</button>
+                            <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 3. Right Panel (Annotation) -->
+        <aside class="right-panel" id="rightPanel">
+            <div class="panel-header">
+                <span class="panel-title">PRD 标注说明</span>
+                <button class="panel-close" onclick="togglePanel()">−</button>
+            </div>
+
+            <div class="panel-content">
+                <div class="anno-card" data-target="1">
+                    <div class="anno-header">
+                        <div class="anno-idx">1</div>
+                        <div class="anno-title">昵称输入框</div>
+                    </div>
+                    <div class="anno-desc">
+                        <strong>组件类型:</strong> 单行文本输入框<br/>
+                        <strong>交互文案:</strong> "请输入您的昵称"<br/>
+                        <strong>交互逻辑:</strong><br/>
+                        - 支持中文、英文、数字输入<br/>
+                        - 实时显示字符计数 (0/20)<br/>
+                        - 实时进行安全围栏检测<br/>
+                        <strong>注意事项:</strong><br/>
+                        - 字符限制: 0-20个字符<br/>
+                        - 非必填，但填写后可获得更好的个性化体验<br/>
+                        - 禁止输入表情符号、HTML标签、特殊控制字符等
+                    </div>
+                </div>
+
+                <div class="anno-card" data-target="2">
+                    <div class="anno-header">
+                        <div class="anno-idx">2</div>
+                        <div class="anno-title">职业下拉选择框</div>
+                    </div>
+                    <div class="anno-desc">
+                        <strong>组件类型:</strong> 下拉选择框<br/>
+                        <strong>交互文案:</strong> "请选择您的职业"<br/>
+                        <strong>交互逻辑:</strong><br/>
+                        - 点击下拉框显示职业列表<br/>
+                        - 用户只能从预设的职业列表中选择<br/>
+                        - 选择职业后，期望输出区域的推荐选项会动态变化<br/>
+                        <strong>注意事项:</strong><br/>
+                        - 必填项<br/>
+                        - 不提供智能推荐功能<br/>
+                        - 下拉选项: 财务会计人员、数据分析师、产品经理、市场/运营人员、投资分析师、管理咨询顾问、内容创作者、自由职业者、其他(自定义)
+                    </div>
+                </div>
+
+                <div class="anno-card" data-target="3">
+                    <div class="anno-header">
+                        <div class="anno-idx">3</div>
+                        <div class="anno-title">职业自定义输入框</div>
+                    </div>
+                    <div class="anno-desc">
+                        <strong>组件类型:</strong> 单行文本输入框<br/>
+                        <strong>交互文案:</strong> "请输入您的职业"<br/>
+                        <strong>交互逻辑:</strong><br/>
+                        - 仅在选择"其他(自定义)"时显示<br/>
+                        - 实时显示字符计数 (0/30)<br/>
+                        - 实时进行安全围栏检测<br/>
+                        <strong>注意事项:</strong><br/>
+                        - 字符限制: 1-30个字符<br/>
+                        - 必填项（当选择"其他(自定义)"时）<br/>
+                        - 禁止输入表情符号、HTML标签、特殊控制字符等
+                    </div>
+                </div>
+
+                <div class="anno-card" data-target="4">
+                    <div class="anno-header">
+                        <div class="anno-idx">4</div>
+                        <div class="anno-title">更多信息输入框</div>
+                    </div>
+                    <div class="anno-desc">
+                        <strong>组件类型:</strong> 多行文本输入框<br/>
+                        <strong>交互文案:</strong> "可以填写您的工作背景、偏好、所在地等信息，帮助智能体更好地理解您的需求"<br/>
+                        <strong>交互逻辑:</strong><br/>
+                        - 支持多行输入<br/>
+                        - 实时显示字符计数 (0/500)<br/>
+                        - 支持自动增高（至少3行，最多10行）<br/>
+                        - 实时进行安全围栏检测<br/>
+                        <strong>注意事项:</strong><br/>
+                        - 字符限制: 0-500个字符<br/>
+                        - 非必填<br/>
+                        - 支持常用表情符号（适度使用）
+                    </div>
+                </div>
+
+                <div class="anno-card" data-target="5">
+                    <div class="anno-header">
+                        <div class="anno-idx">5</div>
+                        <div class="anno-title">语气选择（可展开/收起）</div>
+                    </div>
+                    <div class="anno-desc">
+                        <strong>组件类型:</strong> 单选框组（支持展开/收起）<br/>
+                        <strong>交互逻辑:</strong><br/>
+                        - 用户可以选择一个语气选项，也可以全部不选（即"所有预设都不选"）<br/>
+                        - 双击已选中的选项可取消选择，恢复为"所有预设都不选"状态<br/>
+                        - 点击标题右侧的三角形箭头可展开或收起选项<br/>
+                        - 独立于职业选择，默认显示所有选项<br/>
+                        - 选择后立即生效，影响智能体输出风格<br/>
+                        <strong>可选项:</strong><br/>
+                        - 希望输出语气专业严谨<br/>
+                        - 希望输出语气中立客观<br/>
+                        - 希望输出语气适度轻松
+                    </div>
+                </div>
+
+                <div class="anno-card" data-target="6">
+                    <div class="anno-header">
+                        <div class="anno-idx">6</div>
+                        <div class="anno-title">输出模式选择（可展开/收起）</div>
+                    </div>
+                    <div class="anno-desc">
+                        <strong>组件类型:</strong> 单选框组（支持展开/收起）<br/>
+                        <strong>交互逻辑:</strong><br/>
+                        - 用户可以选择一个输出模式选项，也可以全部不选（即"所有预设都不选"）<br/>
+                        - 双击已选中的选项可取消选择，恢复为"所有预设都不选"状态<br/>
+                        - 点击标题右侧的三角形箭头可展开或收起选项<br/>
+                        - 独立于职业选择，默认显示所有选项<br/>
+                        - 选择后立即生效，影响智能体输出详细程度<br/>
+                        <strong>可选项:</strong><br/>
+                        - 我希望输出简短、直接、无冗余，突出"做什么"和"怎么做"<br/>
+                        - 我希望输出尽可能详细，提供完整背景、依据或步骤<br/>
+                        - 我希望智能体引导我思考，不急于给我答案
+                    </div>
+                </div>
+
+                <div class="anno-card" data-target="7">
+                    <div class="anno-header">
+                        <div class="anno-idx">7</div>
+                        <div class="anno-title">职业推荐选项（可展开/收起）</div>
+                    </div>
+                    <div class="anno-desc">
+                        <strong>组件类型:</strong> 多选框组（支持展开/收起）<br/>
+                        <strong>交互逻辑:</strong><br/>
+                        - 根据用户选择的职业动态推荐<br/>
+                        - 用户可勾选多个推荐选项<br/>
+                        - 职业变更时，推荐选项动态更新，但用户已选择的选项保留<br/>
+                        - 点击标题右侧的三角形箭头可展开或收起选项<br/>
+                        - 提供职业化输出建议，每个职业类别提供3条核心建议<br/>
+                        <strong>注意事项:</strong><br/>
+                        - 未选择职业时，显示通用推荐选项<br/>
+                        - 支持组合选择
+                    </div>
+                </div>
+
+                <div class="anno-card" data-target="8">
+                    <div class="anno-header">
+                        <div class="anno-idx">8</div>
+                        <div class="anno-title">自定义期望输出输入框</div>
+                    </div>
+                    <div class="anno-desc">
+                        <strong>组件类型:</strong> 多行文本输入框<br/>
+                        <strong>交互文案:</strong> "请输入您对输出的其他要求..."<br/>
+                        <strong>交互逻辑:</strong><br/>
+                        - 提供多行文本输入框，高度至少3行<br/>
+                        - 实时显示字符计数 (0/500)<br/>
+                        - 支持自动增高（至少3行，最多10行）<br/>
+                        - 实时进行安全围栏检测<br/>
+                        <strong>注意事项:</strong><br/>
+                        - 字符限制: 0-500个字符<br/>
+                        - 支持输入格式化的需求描述，如段落、列表等<br/>
+                        - 至少需选择一个选项或填写自定义内容
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Script: Interaction Logic -->
+    <script>
+        // Global Annotation Toggle
+        function toggleAnnotations() {
+            const body = document.body;
+            const switchEl = document.getElementById('globalSwitch');
+            const rightPanel = document.getElementById('rightPanel');
+
+            if (body.classList.contains('hide-annotations')) {
+                // Turn ON
+                body.classList.remove('hide-annotations');
+                switchEl.classList.add('active');
+                rightPanel.classList.remove('collapsed');
+            } else {
+                // Turn OFF
+                body.classList.add('hide-annotations');
+                switchEl.classList.remove('active');
+                rightPanel.classList.add('collapsed');
+            }
+        }
+
+        // Panel Toggle
+        function togglePanel() {
+            const rightPanel = document.getElementById('rightPanel');
+            rightPanel.classList.toggle('collapsed');
+        }
+
+        // Collapsible Section Toggle
+        function toggleSection(headerId) {
+            const header = document.getElementById(headerId);
+            const content = header.nextElementSibling;
+
+            if (header.classList.contains('expanded')) {
+                header.classList.remove('expanded');
+                header.classList.add('collapsed');
+                content.classList.add('collapsed');
+            } else {
+                header.classList.remove('collapsed');
+                header.classList.add('expanded');
+                content.classList.remove('collapsed');
+            }
+        }
+
+        // Settings Modal
+        function openSettings() {
+            document.getElementById('settingsOverlay').classList.add('active');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsOverlay').classList.remove('active');
+        }
+
+        // Character Count Update
+        function updateCharCount(fieldId) {
+            const field = document.getElementById(fieldId);
+            const countId = fieldId + 'Count';
+            const maxLength = field.getAttribute('maxlength');
+            const count = field.value.length;
+            document.getElementById(countId).textContent = count + '/' + maxLength;
+        }
+
+        // Job Selection Change
+        function onJobChange() {
+            const jobSelect = document.getElementById('jobSelect');
+            const customJobWrapper = document.getElementById('customJobWrapper');
+            const jobRecommendations = document.getElementById('jobRecommendations');
+
+            if (jobSelect.value === 'other') {
+                customJobWrapper.classList.add('active');
+            } else {
+                customJobWrapper.classList.remove('active');
+            }
+
+            // Update recommendations based on job
+            updateJobRecommendations(jobSelect.value);
+        }
+
+        // Update Job-based Recommendations
+        function updateJobRecommendations(job) {
+            const container = document.getElementById('jobRecommendations');
+            let recommendations = [];
+
+            if (job === 'finance') {
+                recommendations = [
+                    { value: 'pivot', label: '希望使用数据透视表展示财务数据' },
+                    { value: 'highlight', label: '希望高亮关键决策指标和异常值' },
+                    { value: 'standard', label: '希望输出符合企业会计准则的规范报表' }
+                ];
+            } else if (job === 'analyst') {
+                recommendations = [
+                    { value: 'process', label: '希望提供完整的数据分析过程和方法论' },
+                    { value: 'chart', label: '希望包含可视化的图表和统计结果' },
+                    { value: 'analyze', label: '希望对数据异常情况进行深度分析' }
+                ];
+            } else if (job === 'product' || job === 'marketing') {
+                recommendations = [
+                    { value: 'story', label: '希望输出包含用户故事和使用场景描述' },
+                    { value: 'metric', label: '希望提供数据支撑和可衡量的核心指标' },
+                    { value: 'format', label: '希望输出格式符合PRD或运营方案规范' }
+                ];
+            } else if (job === 'investment' || job === 'consultant') {
+                recommendations = [
+                    { value: 'source', label: '希望始终为调研结果提供支持数据和佐证来源' },
+                    { value: 'report', label: '希望输出结构化的调研报告，包含清晰的结论' },
+                    { value: 'compare', label: '希望包含竞品对比分析和差异化建议' }
+                ];
+            } else {
+                // Default/General recommendations
+                recommendations = [
+                    { value: 'concise', label: '希望输出简洁明了，避免冗长' },
+                    { value: 'complete', label: '希望输出详细完整，包含所有细节' },
+                    { value: 'action', label: '希望输出包含可操作的建议' }
+                ];
+            }
+
+            container.innerHTML = recommendations.map(rec => `
+                <div class="option-item" onclick="toggleCheckbox(this)">
+                    <input type="checkbox" value="${rec.value}">
+                    <label>${rec.label}</label>
+                </div>
+            `).join('');
+        }
+
+        // Radio Selection (with double-click to deselect support)
+        function selectRadio(group, value) {
+            const inputs = document.querySelectorAll(`input[name="${group}"]`);
+            const currentValue = document.querySelector(`input[name="${group}"]:checked`)?.value;
+
+            if (currentValue === value) {
+                // Double-click deselect - uncheck all
+                inputs.forEach(input => {
+                    input.checked = false;
+                    input.closest('.option-item').classList.remove('selected');
+                });
+            } else {
+                // Normal selection
+                inputs.forEach(input => {
+                    input.checked = (input.value === value);
+                    input.closest('.option-item').classList.toggle('selected', input.checked);
+                });
+            }
+        }
+
+        // Add double-click support to option items
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.option-item input[type="radio"]').forEach(radioInput => {
+                const optionItem = radioInput.closest('.option-item');
+
+                optionItem.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    selectRadio(radioInput.name, radioInput.value);
+                });
+            });
+        });
+
+        // Checkbox Toggle
+        function toggleCheckbox(element) {
+            const checkbox = element.querySelector('input[type="checkbox"]');
+            checkbox.checked = !checkbox.checked;
+            element.classList.toggle('selected', checkbox.checked);
+        }
+
+        // Save Settings
+        function saveSettings() {
+            // Simulate validation
+            showToast('个性化设置保存成功');
+            setTimeout(() => {
+                closeSettings();
+            }, 1500);
+        }
+
+        // Reset Settings
+        function resetSettings() {
+            if (confirm('确定要重置所有个性化设置吗？此操作不可撤销。')) {
+                // Reset all fields
+                document.getElementById('nickname').value = '';
+                document.getElementById('jobSelect').value = '';
+                document.getElementById('customJob').value = '';
+                document.getElementById('moreInfo').value = '';
+                document.getElementById('customOutput').value = '';
+
+                // Reset radio selections
+                document.querySelectorAll('input[type="radio"]').forEach(input => {
+                    input.checked = false;
+                    input.closest('.option-item').classList.remove('selected');
+                });
+
+                // Reset char counts
+                updateCharCount('nickname');
+                updateCharCount('moreInfo');
+                updateCharCount('customOutput');
+
+                // Hide custom job input
+                document.getElementById('customJobWrapper').classList.remove('active');
+
+                // Update recommendations to default
+                updateJobRecommendations('');
+
+                showToast('个性化设置已重置');
+            }
+        }
+
+        // Toast Message
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('active');
+            setTimeout(() => {
+                toast.classList.remove('active');
+            }, 2000);
+        }
+
+        // Annotation Linkage
+        document.querySelectorAll('.anno-badge').forEach(badge => {
+            badge.addEventListener('click', (e) => {
+                const id = badge.getAttribute('data-id');
+                // Ensure panel is open
+                if (document.body.classList.contains('hide-annotations')) {
+                    toggleAnnotations();
+                }
+                // Highlight card
+                document.querySelectorAll('.anno-card').forEach(c => c.classList.remove('active'));
+                const target = document.querySelector(`.anno-card[data-target="${id}"]`);
+                if (target) {
+                    target.classList.add('active');
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        });
+
+        // Close modal on outside click
+        window.onclick = function(event) {
+            const overlay = document.getElementById('settingsOverlay');
+            if (event.target === overlay) {
+                closeSettings();
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set initial values
+            document.getElementById('nickname').value = '李明';
+            document.getElementById('jobSelect').value = 'finance';
+            updateCharCount('nickname');
+            onJobChange();
+
+            // Select default tone and mode
+            selectRadio('tone', 'professional');
+            selectRadio('mode', 'detailed');
+        });
+    </script>
+</body>
+
+</html>
